@@ -26,11 +26,22 @@ a[, c_live := (cp_oth + hc_mng) / 10]                 # 생활비 = 교육 외 �
 a[, net_prod := y + h_house + h_care - e_edu - e_minor - e_adult]   # kappa = 0: 생산 기준
 a[, net_left := net_prod - c_live]                       # kappa = 1: 잔액 기준 (v0.3의 순자산)
 
+# 0.5판: 생활비를 돈과 시간으로 구분. 한 사람 때문에 드는 돈(c_money)과 생기는 가사(e_house)
+a[, c_money := cp_oth / 10]
+a[, e_house := hc_mng / 10]
+# 자녀 1명: 평생 만드는 값과 30세 전까지 들어가는 돈(생활비, 교육비), 시간(돌봄, 가사)
+# 30세 = 가사와 돌봄까지 넣은 이 장부에서 평균인이 흑자로 바뀌는 나이 (net_left 가 양수로 바뀌는 나이)
+a[, kid_make := y + h_house + h_care]
+a[, kid_money := fifelse(age < 30, e_edu + c_money, 0)]
+a[, kid_care := fifelse(age < 30, e_minor + e_adult, 0)]
+a[, kid_time := kid_care + fifelse(age < 30, e_house, 0)]
+
 
 varlist <- list(
   Base = "age",
   Flow = c("y", "h_house", "h_care", "e_edu", "e_minor", "e_adult", "c_live", "net_prod", "net_left"),
-  Surv = c("lx_T", "Lx_T", "ex_T")
+  Kid = c("c_money", "e_house", "kid_make", "kid_money", "kid_care", "kid_time"),
+  Surv = c("lx_T", "Lx_T", "ex_T", "lx_M", "lx_F", "ex_M", "ex_F")
 )
 
 out <- a[, .SD, .SDcols = unlist(varlist)]
@@ -40,5 +51,7 @@ out[, (conti_vars) := lapply(.SD, as.numeric), .SDcols = conti_vars]
 
 out.label <- jstable::mk.lev(out)
 label_new <- c(age = "나이", y = "세후 소득", h_house = "가사", h_care = "돌봄", e_edu = "교육비", e_minor = "아이로서 받은 돌봄", e_adult = "성인으로서 받은 돌봄", c_live = "생활비",
-               net_prod = "생산 기준 순기여", net_left = "잔액 기준 순기여", lx_T = "생존자 수", Lx_T = "정지인구", ex_T = "기대여명")
+               net_prod = "생산 기준 순기여", net_left = "잔액 기준 순기여", c_money = "생활비(돈)", e_house = "한 사람 때문에 생기는 가사",
+               kid_make = "자녀가 만드는 값", kid_money = "자녀에게 쓰는 돈", kid_care = "자녀에게 필요한 돌봄", kid_time = "자녀에게 쓰는 시간(돌봄과 가사)",
+               lx_T = "생존자 수", Lx_T = "정지인구", ex_T = "기대여명", lx_M = "생존자 수(남)", lx_F = "생존자 수(여)", ex_M = "기대여명(남)", ex_F = "기대여명(여)")
 for (v in names(label_new)) out.label[variable == v, var_label := label_new[v]]
